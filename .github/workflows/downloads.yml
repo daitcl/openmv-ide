@@ -1,0 +1,39 @@
+name: Update Download Chart
+
+on:
+  schedule:
+    # 每天 UTC 20:30（北京时间 04:30）记录一次累计下载量快照并重绘曲线
+    - cron: '30 20 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: downloads-chart
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Snapshot downloads and regenerate chart
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python3 scripts/track_downloads.py
+
+      - name: Commit changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add stats/downloads.json stats/downloads.svg
+          if git diff --cached --quiet; then
+            echo "下载量无变化，无需提交"
+            exit 0
+          fi
+          git commit -m "chore: 更新下载量统计曲线"
+          git push

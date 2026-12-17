@@ -11,7 +11,9 @@
   <a href="https://github.com/daitcl/openmv-ide/releases">
     <img src="https://img.shields.io/github/downloads/daitcl/openmv-ide/total" alt="下载量">
   </a>
-  <img src="https://img.shields.io/badge/License-GPLv3-blue?style=flat-square" alt="GPLv3许可证">
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/License-GPLv3-blue?style=flat-square" alt="GPLv3许可证">
+  </a>
 </div>
 
 自动跟踪官方 [openmv/openmv-ide](https://github.com/openmv/openmv-ide) 源码，打两个极小的补丁：
@@ -24,6 +26,12 @@
 > 📖 **手动下载源码、打补丁、编译与打包的完整教程**：<https://www.daitcc.top/posts/822fa52c/>
 
 > 非官方构建，与 OpenMV 团队无关。其余功能与官方一致；Key 用于支持 OpenMV 开源生态，如有能力请支持正版。
+
+## 下载量趋势
+
+<img src="stats/downloads.svg" alt="累计下载量趋势" width="100%">
+
+累计下载量由 GitHub Actions 每天自动统计（全部 Releases 附件合计），历史快照保存在 [`stats/downloads.json`](stats/downloads.json)，曲线自 2026-12-17 起记录。
 
 ## 工作方式
 
@@ -124,6 +132,11 @@ gh workflow run build.yml --repo daitcl/openmv-ide --ref main -f tag=v5.1.1
 | `scripts/patch_update_url.py` | 把自动更新检查 / 下载链接改到本仓库的补丁脚本（幂等） |
 | `scripts/resolve_qt_config.py` | 从上游 `.github/workflows/main.yml` 读取 Windows Qt 配置，读不到时回退内置默认值 |
 | `scripts/make_release_notes.py` | 生成 Release 说明与标题 |
+| `scripts/track_downloads.py` | 抓取 Release 累计下载量并重绘趋势曲线 |
+| `stats/downloads.json` | 每日累计下载量快照数据 |
+| `stats/downloads.svg` | README 中展示的下载量趋势曲线 |
+| `.github/workflows/downloads.yml` | 每天自动更新下载量快照并提交 |
+| `LICENSE` | GPL-3.0 许可证 |
 
 ## 本地复现
 
@@ -152,3 +165,7 @@ python make.py --no-sign-application --no-sign-installer --build-zip
 - 上游升级 Qt 或调整目录结构时：Qt 配置会自动从上游 CI 同步；补丁脚本若匹配失败会报错，按提示更新对应脚本中的匹配规则即可。
 - 构建耗时约 40–60 分钟（windows-2022 标准 runner），Release 附件（exe 约 1.97 GB）已接近 GitHub 单文件 2 GiB 上限，若未来超限需要另寻分发方式。
 - 未签名构建仅建议个人学习 / 开发使用。
+
+## 许可证
+
+本项目基于 [openmv/openmv-ide](https://github.com/openmv/openmv-ide) 构建，补丁与构建脚本同样以 [GPL-3.0](LICENSE) 许可证发布。
