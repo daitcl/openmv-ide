@@ -96,7 +96,7 @@ QTimer::singleShot(0, this, [this, board, id, vendor] { registerOpenMVCam(board,
 gh workflow run build.yml --repo daitcl/openmv-ide --ref main -f tag=v5.1.1
 ```
 
-已回填的版本：v5.1.1、v5.1.0、v5.0.0、v4.8.11、v4.8.10、v4.8.9、v4.8.8、v4.8.7、v4.8.6、v4.8.4、v4.8.1、v4.7.0、v4.5.0、v4.4.9、v4.4.8、v4.4.7、v4.4.6、v4.4.5、v4.4.4、v4.4.2（共 20 个）。老 tag 的 `make.py` 没有 `--build-zip`，所以只发布安装包 exe，没有免安装 zip。
+本次批量回填的版本（20 个，已在 Actions 中触发构建）：v5.1.1、v5.1.0、v5.0.0、v4.8.11、v4.8.10、v4.8.9、v4.8.8、v4.8.7、v4.8.6、v4.8.4、v4.8.1、v4.7.0、v4.5.0、v4.4.9、v4.4.8、v4.4.7、v4.4.6、v4.4.5、v4.4.4、v4.4.2。老 tag 的 `make.py` 没有 `--build-zip`，所以只发布安装包 exe，没有免安装 zip。
 
 ## 仓库结构
 
