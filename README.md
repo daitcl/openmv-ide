@@ -7,6 +7,8 @@
 
 然后用 GitHub Actions 编译 Windows 安装包，并自动发布到本仓库的 Releases；也可以回填构建历史 tag。
 
+> 📖 **手动下载源码、打补丁、编译与打包的完整教程**：<https://www.daitcc.top/posts/822fa52c/>
+
 > 非官方构建，与 OpenMV 团队无关。其余功能与官方一致；Key 用于支持 OpenMV 开源生态，如有能力请支持正版。
 
 ## 工作方式
@@ -110,6 +112,8 @@ gh workflow run build.yml --repo daitcl/openmv-ide --ref main -f tag=v5.1.1
 | `scripts/make_release_notes.py` | 生成 Release 说明与标题 |
 
 ## 本地复现
+
+想在自己电脑上一步步手工编译打包的，看这篇教程：<https://www.daitcc.top/posts/822fa52c/>。下面是最简命令版本（Qt 与源码需在同一盘或 Qt 装在 `%USERPROFILE%\Qt`，且需 Git 的 Unix 工具在 PATH 中）：
 
 ```bash
 git clone --recursive https://github.com/openmv/openmv-ide.git
