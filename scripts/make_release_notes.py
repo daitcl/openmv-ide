@@ -11,7 +11,17 @@
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
+
+
+def ensure_utf8_stdio() -> None:
+    """Windows 下标准输出默认可能是 cp1252，改为 UTF-8 避免中文报错。"""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[attr-defined]
+        except Exception:  # noqa: BLE001
+            pass
 
 TEMPLATE = """## OpenMV IDE {version}（免 Key 注册提示版）
 
@@ -39,6 +49,7 @@ TEMPLATE = """## OpenMV IDE {version}（免 Key 注册提示版）
 
 
 def main() -> int:
+    ensure_utf8_stdio()
     parser = argparse.ArgumentParser(description="Generate release notes for the OpenMV IDE no-key-prompt build")
     parser.add_argument("--version", required=True, help="OpenMV IDE version, e.g. 4.2.0")
     parser.add_argument("--sha", required=True, help="Full upstream openmv-ide commit SHA")

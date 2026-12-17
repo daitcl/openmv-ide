@@ -34,6 +34,15 @@ AUTO_PROMPT_RE = re.compile(
 )
 
 
+def ensure_utf8_stdio() -> None:
+    """Windows CI（PowerShell 管道）下标准输出默认可能是 cp1252，改为 UTF-8 避免中文报错。"""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[attr-defined]
+        except Exception:  # noqa: BLE001
+            pass
+
+
 def strip_cpp_comments(src: str) -> str:
     """粗粒度去掉 C/C++ 注释，仅用于检查是否还有生效的调用。"""
     src = re.sub(r"/\*.*?\*/", "", src, flags=re.S)
@@ -88,6 +97,7 @@ def patch_connect_file(path: Path) -> None:
 
 
 def main() -> int:
+    ensure_utf8_stdio()
     if len(sys.argv) > 2:
         print(__doc__)
         return 2

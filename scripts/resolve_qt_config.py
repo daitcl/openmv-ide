@@ -30,6 +30,15 @@ DEFAULTS = {
 KEYS = ("aqtsource", "version", "arch", "modules", "tools")
 
 
+def ensure_utf8_stdio() -> None:
+    """Windows CI 下标准输出默认可能是 cp1252，改为 UTF-8 避免中文报错。"""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[attr-defined]
+        except Exception:  # noqa: BLE001
+            pass
+
+
 def _unquote(value: str) -> str:
     value = value.strip()
     if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
@@ -75,6 +84,7 @@ def parse_upstream_workflow(path: Path) -> dict[str, str]:
 
 
 def main() -> int:
+    ensure_utf8_stdio()
     cfg = dict(DEFAULTS)
 
     if len(sys.argv) < 2:
