@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""生成 OpenMV IDE 免 Key 提示版的 GitHub Release 说明。
+
+将 Release 说明写入 --out 指定的文件，并把 Release 标题打印到标准输出。
+
+用法：
+    python make_release_notes.py --version 4.2.0 --sha <full-upstream-sha> \
+        --workflow-url <run-url> --sums dist/SHA256SUMS.txt --out release-notes.md
+"""
+
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+TEMPLATE = """## OpenMV IDE {version}（免 Key 注册提示版）
+
+- 上游源码：openmv/openmv-ide@[`{sha}`](https://github.com/openmv/openmv-ide/commit/{sha})
+- 构建记录：{url}
+- 修改内容：注释掉 `openmvpluginconnect.cpp` 中“设备未注册时自动弹出 Key 提示框”的 `QTimer::singleShot(... registerOpenMVCam ...)` 调用；其余功能与官方一致。
+- 构建类型：Release，**未签名**（Windows SmartScreen 可能提示，选择“更多信息 → 仍要运行”；Smart App Control 开启时可能拦截未签名程序）。
+
+### 文件说明
+
+| 文件 | 说明 |
+| --- | --- |
+| `openmv-ide-windows-{version}.exe` | Windows 安装包（Qt Installer Framework） |
+| `openmv-ide-windows-{version}.zip` | 免安装压缩包：解压后以管理员身份运行 `setup.cmd` 安装驱动，再运行 `bin\\openmvide.exe` |
+| `SHA256SUMS.txt` | SHA-256 校验值 |
+
+### SHA-256
+
+```text
+{sums}
+```
+
+> 非官方构建，基于 openmv-ide 开源代码（GPLv3），仅供学习与个人使用。Key 用于支持 OpenMV 开源生态，如有能力请支持正版。
+"""
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Generate release notes for the OpenMV IDE no-key-prompt build")
+    parser.add_argument("--version", required=True, help="OpenMV IDE version, e.g. 4.2.0")
+    parser.add_argument("--sha", required=True, help="Full upstream openmv-ide commit SHA")
+    parser.add_argument("--workflow-url", default="", help="URL of the GitHub Actions run")
+    parser.add_argument("--sums", required=True, help="Path to SHA256SUMS.txt")
+    parser.add_argument("--out", required=True, help="Output markdown path")
+    args = parser.parse_args()
+
+    sums = Path(args.sums).read_text(encoding="utf-8").strip()
+    notes = TEMPLATE.format(
+        version=args.version,
+        sha=args.sha,
+        url=args.workflow_url or "-",
+        sums=sums,
+    )
+    Path(args.out).write_text(notes, encoding="utf-8")
+    print(f"OpenMV IDE {args.version} 免 Key 提示版 ({args.sha[:7]})")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

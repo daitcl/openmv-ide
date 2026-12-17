@@ -1,0 +1,232 @@
+name: Build OpenMV IDE (No Key Prompt)
+
+on:
+  schedule:
+    # 每天 UTC 18:00（北京时间 02:00）检查一次官方 openmv-ide 仓库
+    - cron: '0 18 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: '强制重新编译并覆盖发布（即使当前 upstream 提交已发布过）'
+        type: boolean
+        default: false
+
+concurrency:
+  group: openmv-ide-nokey
+  cancel-in-progress: false
+
+env:
+  UPSTREAM_REPO: openmv/openmv-ide
+  UPSTREAM_BRANCH: master
+  ARTIFACT_NAME: openmv-ide-windows-nokey
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # 1. 检测官方仓库是否有新提交；已有对应 Release 则跳过
+  # ---------------------------------------------------------------------------
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      should_build: ${{ steps.detect.outputs.should_build }}
+      upstream_sha: ${{ steps.detect.outputs.upstream_sha }}
+      short_sha: ${{ steps.detect.outputs.short_sha }}
+      tag: ${{ steps.detect.outputs.tag }}
+    steps:
+      - name: Detect upstream changes
+        id: detect
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          set -euo pipefail
+          SHA="$(git ls-remote "https://github.com/${UPSTREAM_REPO}.git" "refs/heads/${UPSTREAM_BRANCH}" | awk '{print $1}')"
+          if [ -z "$SHA" ]; then
+            echo "::error::无法获取 ${UPSTREAM_REPO}@${UPSTREAM_BRANCH} 的最新提交"
+            exit 1
+          fi
+          SHORT="${SHA:0:7}"
+          TAG="upstream-${SHORT}"
+
+          echo "upstream_sha=${SHA}" >> "$GITHUB_OUTPUT"
+          echo "short_sha=${SHORT}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### 上游检查"
+            echo ""
+            echo "- ${UPSTREAM_REPO}@${UPSTREAM_BRANCH}: \`${SHA}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "${FORCE:-}" = "true" ]; then
+            echo "- 手动触发 \`force=true\`，跳过“是否已发布”检查" >> "$GITHUB_STEP_SUMMARY"
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+          elif gh release view "$TAG" >/dev/null 2>&1; then
+            echo "- 已存在 Release \`${TAG}\`，本次跳过编译" >> "$GITHUB_STEP_SUMMARY"
+            echo "should_build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "- 发现尚未构建的新提交，开始编译" >> "$GITHUB_STEP_SUMMARY"
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  # ---------------------------------------------------------------------------
+  # 2. Windows 下打补丁并编译（未签名）
+  # ---------------------------------------------------------------------------
+  build:
+    needs: check
+    if: needs.check.outputs.should_build == 'true'
+    runs-on: windows-2022
+    timeout-minutes: 360
+    permissions:
+      contents: read
+    outputs:
+      ide_version: ${{ steps.meta.outputs.ide_version }}
+    steps:
+      - name: Fix line endings on Windows
+        shell: bash
+        run: git config --global core.autocrlf input
+
+      - name: Checkout this repository
+        uses: actions/checkout@v4
+        with:
+          path: repo
+
+      - name: Checkout upstream openmv-ide
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.UPSTREAM_REPO }}
+          ref: ${{ needs.check.outputs.upstream_sha }}
+          submodules: recursive
+          path: openmv-ide
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Disable the automatic key prompt
+        run: python repo/scripts/disable_key_prompt.py openmv-ide/qt-creator/src/plugins/openmv
+
+      - name: Resolve Qt configuration from upstream CI
+        id: qtcfg
+        shell: bash
+        run: python repo/scripts/resolve_qt_config.py openmv-ide/.github/workflows/main.yml >> "$GITHUB_OUTPUT"
+
+      - name: Install Qt (MinGW)
+        uses: jurplel/install-qt-action@v4
+        with:
+          aqtsource: ${{ steps.qtcfg.outputs.aqtsource }}
+          version: ${{ steps.qtcfg.outputs.version }}
+          host: 'windows'
+          target: 'desktop'
+          arch: ${{ steps.qtcfg.outputs.arch }}
+          dir: 'C:\Users\runneradmin'
+          modules: ${{ steps.qtcfg.outputs.modules }}
+          cache: true
+          tools: ${{ steps.qtcfg.outputs.tools }}
+
+      - name: Build OpenMV IDE (unsigned, installer + portable zip)
+        working-directory: openmv-ide
+        run: python make.py --no-sign-application --no-sign-installer --build-zip
+
+      - name: Collect build outputs
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          SRC="openmv-ide/build"
+          mkdir -p dist
+          echo "---- build directory ----"
+          ls -lh "$SRC"
+
+          exe=""
+          zip=""
+          for f in "$SRC"/openmv-ide-windows-*.exe; do exe="$f"; done
+          for f in "$SRC"/openmv-ide-windows-*.zip; do
+            case "$f" in
+              *-installer-archive.zip) ;;
+              *) zip="$f" ;;
+            esac
+          done
+
+          if [ -z "$exe" ] || [ -z "$zip" ]; then
+            echo "::error::未找到预期的构建产物（exe='$exe' zip='$zip'）"
+            exit 1
+          fi
+
+          cp "$exe" "$zip" dist/
+          ver="$(basename "$exe" .exe)"
+          ver="${ver#openmv-ide-windows-}"
+          echo "ide_version=$ver" >> "$GITHUB_OUTPUT"
+
+          cd dist
+          sha256sum ./* > SHA256SUMS.txt
+          echo "---- collected artifacts ----"
+          ls -lh
+          cat SHA256SUMS.txt
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14
+
+  # ---------------------------------------------------------------------------
+  # 3. 创建 / 更新 GitHub Release
+  # ---------------------------------------------------------------------------
+  release:
+    needs: [check, build]
+    if: needs.check.outputs.should_build == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout this repository
+        uses: actions/checkout@v4
+
+      - name: Download artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: dist
+
+      - name: Generate release notes
+        id: notes
+        env:
+          IDE_VERSION: ${{ needs.build.outputs.ide_version }}
+          UPSTREAM_SHA: ${{ needs.check.outputs.upstream_sha }}
+          WORKFLOW_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          TITLE="$(python3 scripts/make_release_notes.py \
+            --version "$IDE_VERSION" \
+            --sha "$UPSTREAM_SHA" \
+            --workflow-url "$WORKFLOW_URL" \
+            --sums dist/SHA256SUMS.txt \
+            --out release-notes.md)"
+          echo "title=$TITLE" >> "$GITHUB_OUTPUT"
+          echo "Release title: $TITLE"
+          cat release-notes.md
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.check.outputs.tag }}
+          TITLE: ${{ steps.notes.outputs.title }}
+        run: |
+          set -euo pipefail
+          ls -lh dist
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release ${TAG} 已存在，覆盖上传构建产物并更新说明"
+            gh release upload "$TAG" dist/* --clobber
+            gh release edit "$TAG" --title "$TITLE" --notes-file release-notes.md
+          else
+            gh release create "$TAG" dist/* --title "$TITLE" --notes-file release-notes.md
+          fi
+          cat release-notes.md >> "$GITHUB_STEP_SUMMARY"
