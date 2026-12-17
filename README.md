@@ -1,4 +1,20 @@
-# OpenMV IDE 免 Key 提示自动构建
+<h3><div align="center">OpenMV IDE 免 Key 提示自动构建</div>
+
+---
+
+<div align="center">
+  <img src="https://img.shields.io/github/last-commit/daitcl/openmv-ide" alt="最后提交">
+  <img src="https://img.shields.io/github/actions/workflow/status/daitcl/openmv-ide/build.yml" alt="构建状态">
+  <a href="https://github.com/daitcl/openmv-ide/releases">
+    <img src="https://img.shields.io/github/v/release/daitcl/openmv-ide?include_prereleases&label=release" alt="最新发布">
+  </a>
+  <a href="https://github.com/daitcl/openmv-ide/releases">
+    <img src="https://img.shields.io/github/downloads/daitcl/openmv-ide/total" alt="下载量">
+  </a>
+  <img src="https://img.shields.io/badge/License-GPLv3-blue?style=flat-square" alt="GPLv3许可证">
+</div>
+
+---
 
 自动跟踪官方 [openmv/openmv-ide](https://github.com/openmv/openmv-ide) 源码，打两个极小的补丁：
 
