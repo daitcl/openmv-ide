@@ -292,23 +292,55 @@ jobs:
           IS_HISTORICAL: ${{ needs.check.outputs.is_historical }}
         run: |
           set -euo pipefail
+
+          # GitHub API 偶发 HTTP 500（批量并发发布时更容易出现），失败后退避重试
+          gh_retry() {
+            local attempt=1 max_attempts=5 delay=10
+            while true; do
+              if "$@"; then
+                return 0
+              fi
+              if [ "$attempt" -ge "$max_attempts" ]; then
+                echo "::error::命令执行失败（已重试 ${max_attempts} 次）: $*"
+                return 1
+              fi
+              echo "命令执行失败（第 ${attempt}/${max_attempts} 次），${delay}s 后重试: $*" >&2
+              sleep "$delay"
+              attempt=$((attempt + 1))
+              delay=$((delay * 2))
+            done
+          }
+
+          # 逐个文件上传，失败只重试当前文件，避免 2 GB 附件整体重传
+          upload_assets() {
+            local f
+            for f in dist/*; do
+              echo "→ 上传 $(basename "$f")"
+              gh_retry gh release upload "$TAG" "$f" --clobber
+            done
+          }
+
           ls -lh dist
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "Release ${TAG} 已存在，覆盖上传构建产物并更新说明"
-            gh release upload "$TAG" dist/* --clobber
-            if [ "$IS_HISTORICAL" = "true" ]; then
-              # 历史版本保持 pre-release，避免抢占 releases/latest（自动更新下载链接指向 latest）
-              gh release edit "$TAG" --title "$TITLE" --notes-file release-notes.md --prerelease
-            else
-              gh release edit "$TAG" --title "$TITLE" --notes-file release-notes.md --latest
-            fi
           else
+            echo "创建 Release ${TAG}"
             if [ "$IS_HISTORICAL" = "true" ]; then
-              gh release create "$TAG" dist/* --title "$TITLE" --notes-file release-notes.md --prerelease
+              gh_retry gh release create "$TAG" --title "$TITLE" --notes-file release-notes.md --prerelease
             else
-              gh release create "$TAG" dist/* --title "$TITLE" --notes-file release-notes.md --latest
+              gh_retry gh release create "$TAG" --title "$TITLE" --notes-file release-notes.md --latest
             fi
           fi
+
+          upload_assets
+
+          if [ "$IS_HISTORICAL" = "true" ]; then
+            # 历史版本保持 pre-release，避免抢占 releases/latest（自动更新下载链接指向 latest）
+            gh_retry gh release edit "$TAG" --title "$TITLE" --notes-file release-notes.md --prerelease
+          else
+            gh_retry gh release edit "$TAG" --title "$TITLE" --notes-file release-notes.md --latest
+          fi
+
           cat release-notes.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Update version.txt for auto-update check (master builds only)
