@@ -2,22 +2,18 @@ name: Build OpenMV IDE (No Key Prompt)
 
 on:
   schedule:
-    # 每天 UTC 18:00（北京时间 02:00）检查一次官方 openmv-ide 仓库
-    - cron: '0 18 * * *'
+    # 每 2 天 UTC 18:00（北京时间 02:00）检查一次官方 openmv-ide 仓库
+    - cron: '0 18 */2 * *'
   workflow_dispatch:
     inputs:
       force:
         description: '强制重新编译并覆盖发布（即使该版本已发布过）'
         type: boolean
         default: false
-      tag:
-        description: '要构建的上游 tag（如 v5.1.1，用于回填历史版本）；留空则构建 master 最新提交'
-        type: string
-        default: ''
 
 concurrency:
-  # 按目标区分并发组：不同 tag 可以同时构建，同一目标不会互相覆盖排队
-  group: openmv-ide-nokey-${{ inputs.tag || 'master' }}
+  # 同一时间只运行一个构建，重复触发会排队
+  group: openmv-ide-nokey
   cancel-in-progress: false
 
 env:
@@ -27,7 +23,7 @@ env:
 
 jobs:
   # ---------------------------------------------------------------------------
-  # 1. 检测官方仓库是否有新提交 / 解析指定 tag；已有对应 Release 则跳过
+  # 1. 检测官方仓库是否有新提交；已有对应 Release 则跳过
   # ---------------------------------------------------------------------------
   check:
     runs-on: ubuntu-latest
@@ -38,8 +34,6 @@ jobs:
       upstream_sha: ${{ steps.detect.outputs.upstream_sha }}
       short_sha: ${{ steps.detect.outputs.short_sha }}
       tag: ${{ steps.detect.outputs.tag }}
-      is_historical: ${{ steps.detect.outputs.is_historical }}
-      upstream_tag: ${{ steps.detect.outputs.upstream_tag }}
     steps:
       - name: Detect upstream changes
         id: detect
@@ -47,49 +41,25 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           FORCE: ${{ inputs.force }}
-          TARGET_TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
-          TARGET_TAG="$(echo "${TARGET_TAG:-}" | xargs)"
-          if [ -n "$TARGET_TAG" ]; then
-            # 历史版本：按 tag 解析提交（annotated tag 优先取 ^{} 指向的 commit）
-            SHA="$(git ls-remote "https://github.com/${UPSTREAM_REPO}.git" "refs/tags/${TARGET_TAG}^{}" | awk '{print $1}')"
-            if [ -z "$SHA" ]; then
-              SHA="$(git ls-remote "https://github.com/${UPSTREAM_REPO}.git" "refs/tags/${TARGET_TAG}" | awk '{print $1}')"
-            fi
-            if [ -z "$SHA" ]; then
-              echo "::error::上游仓库 ${UPSTREAM_REPO} 中不存在 tag: ${TARGET_TAG}"
-              exit 1
-            fi
-            SHORT="${SHA:0:7}"
-            TAG="upstream-${TARGET_TAG}"
-            IS_HISTORICAL="true"
-            UPSTREAM_TAG="${TARGET_TAG}"
-            TARGET_DESC="${UPSTREAM_REPO}@tag ${TARGET_TAG}"
-          else
-            SHA="$(git ls-remote "https://github.com/${UPSTREAM_REPO}.git" "refs/heads/${UPSTREAM_BRANCH}" | awk '{print $1}')"
-            if [ -z "$SHA" ]; then
-              echo "::error::无法获取 ${UPSTREAM_REPO}@${UPSTREAM_BRANCH} 的最新提交"
-              exit 1
-            fi
-            SHORT="${SHA:0:7}"
-            TAG="upstream-${SHORT}"
-            IS_HISTORICAL="false"
-            UPSTREAM_TAG=""
-            TARGET_DESC="${UPSTREAM_REPO}@${UPSTREAM_BRANCH}"
+          SHA="$(git ls-remote "https://github.com/${UPSTREAM_REPO}.git" "refs/heads/${UPSTREAM_BRANCH}" | awk '{print $1}')"
+          if [ -z "$SHA" ]; then
+            echo "::error::无法获取 ${UPSTREAM_REPO}@${UPSTREAM_BRANCH} 的最新提交"
+            exit 1
           fi
+          SHORT="${SHA:0:7}"
+          TAG="upstream-${SHORT}"
 
           echo "upstream_sha=${SHA}" >> "$GITHUB_OUTPUT"
           echo "short_sha=${SHORT}" >> "$GITHUB_OUTPUT"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
-          echo "is_historical=${IS_HISTORICAL}" >> "$GITHUB_OUTPUT"
-          echo "upstream_tag=${UPSTREAM_TAG}" >> "$GITHUB_OUTPUT"
 
           {
             echo "### 上游检查"
             echo ""
-            echo "- ${TARGET_DESC}: \`${SHA}\`"
-            echo "- Release tag: \`${TAG}\`（$( [ "$IS_HISTORICAL" = "true" ] && echo "历史版本，标记为 pre-release" || echo "master 构建" )）"
+            echo "- ${UPSTREAM_REPO}@${UPSTREAM_BRANCH}: \`${SHA}\`"
+            echo "- Release tag: \`${TAG}\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
           if [ "${FORCE:-}" = "true" ]; then
@@ -144,17 +114,12 @@ jobs:
       - name: Redirect auto-update check to this repository
         shell: bash
         env:
-          IS_HISTORICAL: ${{ needs.check.outputs.is_historical }}
           TARGET_REPO: ${{ github.repository }}
           TARGET_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
-          EXTRA=()
-          if [ "$IS_HISTORICAL" = "true" ]; then
-            EXTRA+=(--optional)
-          fi
           python repo/scripts/patch_update_url.py openmv-ide/qt-creator/src/plugins/openmv \
-            --repo "$TARGET_REPO" --branch "$TARGET_BRANCH" "${EXTRA[@]}"
+            --repo "$TARGET_REPO" --branch "$TARGET_BRANCH"
 
       - name: Resolve Qt configuration from upstream CI
         id: qtcfg
@@ -179,13 +144,7 @@ jobs:
         working-directory: openmv-ide
         run: |
           set -euo pipefail
-          # 新版 make.py 支持 --build-zip（一次产出安装包 + 免安装 zip）；
-          # 老版本没有这个参数，只构建安装包 exe。
-          if grep -q -- '"--build-zip"' make.py; then
-            python make.py --no-sign-application --no-sign-installer --build-zip
-          else
-            python make.py --no-sign-application --no-sign-installer
-          fi
+          python make.py --no-sign-application --no-sign-installer --build-zip
 
       - name: Collect build outputs
         id: meta
@@ -219,7 +178,7 @@ jobs:
             echo "has_zip=true" >> "$GITHUB_OUTPUT"
           else
             echo "has_zip=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::该版本没有生成免安装 zip，仅发布安装包 exe"
+            echo "::notice::未生成免安装 zip，仅发布安装包 exe"
           fi
 
           ver="$(basename "$exe" .exe)"
@@ -241,7 +200,7 @@ jobs:
           retention-days: 14
 
   # ---------------------------------------------------------------------------
-  # 3. 创建 / 更新 GitHub Release；master 构建后同步 version.txt
+  # 3. 创建 / 更新 GitHub Release，并同步 version.txt
   # ---------------------------------------------------------------------------
   release:
     needs: [check, build]
@@ -264,21 +223,15 @@ jobs:
         env:
           IDE_VERSION: ${{ needs.build.outputs.ide_version }}
           UPSTREAM_SHA: ${{ needs.check.outputs.upstream_sha }}
-          UPSTREAM_TAG: ${{ needs.check.outputs.upstream_tag }}
           WORKFLOW_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
-          EXTRA=()
-          if [ -n "$UPSTREAM_TAG" ]; then
-            EXTRA+=(--upstream-tag "$UPSTREAM_TAG")
-          fi
           TITLE="$(python3 scripts/make_release_notes.py \
             --version "$IDE_VERSION" \
             --sha "$UPSTREAM_SHA" \
             --workflow-url "$WORKFLOW_URL" \
             --sums dist/SHA256SUMS.txt \
-            --out release-notes.md \
-            "${EXTRA[@]}")"
+            --out release-notes.md)"
           echo "title=$TITLE" >> "$GITHUB_OUTPUT"
           echo "Release title: $TITLE"
           cat release-notes.md
@@ -289,7 +242,6 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.check.outputs.tag }}
           TITLE: ${{ steps.notes.outputs.title }}
-          IS_HISTORICAL: ${{ needs.check.outputs.is_historical }}
         run: |
           set -euo pipefail
 
@@ -325,26 +277,16 @@ jobs:
             echo "Release ${TAG} 已存在，覆盖上传构建产物并更新说明"
           else
             echo "创建 Release ${TAG}"
-            if [ "$IS_HISTORICAL" = "true" ]; then
-              gh_retry gh release create "$TAG" --title "$TITLE" --notes-file release-notes.md --prerelease
-            else
-              gh_retry gh release create "$TAG" --title "$TITLE" --notes-file release-notes.md --latest
-            fi
+            gh_retry gh release create "$TAG" --title "$TITLE" --notes-file release-notes.md --latest
           fi
 
           upload_assets
 
-          if [ "$IS_HISTORICAL" = "true" ]; then
-            # 历史版本保持 pre-release，避免抢占 releases/latest（自动更新下载链接指向 latest）
-            gh_retry gh release edit "$TAG" --title "$TITLE" --notes-file release-notes.md --prerelease
-          else
-            gh_retry gh release edit "$TAG" --title "$TITLE" --notes-file release-notes.md --latest
-          fi
+          gh_retry gh release edit "$TAG" --title "$TITLE" --notes-file release-notes.md --latest
 
           cat release-notes.md >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Update version.txt for auto-update check (master builds only)
-        if: needs.check.outputs.is_historical != 'true'
+      - name: Update version.txt for auto-update check
         env:
           IDE_VERSION: ${{ needs.build.outputs.ide_version }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}

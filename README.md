@@ -6,7 +6,7 @@
   <img src="https://img.shields.io/github/last-commit/daitcl/openmv-ide" alt="最后提交">
   <img src="https://img.shields.io/github/actions/workflow/status/daitcl/openmv-ide/build.yml" alt="构建状态">
   <a href="https://github.com/daitcl/openmv-ide/releases">
-    <img src="https://img.shields.io/github/v/release/daitcl/openmv-ide?include_prereleases&label=release" alt="最新发布">
+    <img src="https://img.shields.io/github/v/release/daitcl/openmv-ide?label=release" alt="最新发布">
   </a>
   <a href="https://github.com/daitcl/openmv-ide/releases">
     <img src="https://img.shields.io/github/downloads/daitcl/openmv-ide/total" alt="下载量">
@@ -21,7 +21,7 @@
 1. 去掉连接未注册设备时自动弹出的 Key 注册提示框；
 2. 把自动更新检查 / 下载按钮指向本仓库（不再弹去 openmv.io 下载）。
 
-然后用 GitHub Actions 编译 Windows 安装包，并自动发布到本仓库的 Releases；也可以回填构建历史 tag。
+然后用 GitHub Actions 编译 Windows 安装包，并自动发布到本仓库的 Releases。
 
 > 📖 **手动下载源码、打补丁、编译与打包的完整教程**：<https://www.daitcc.top/posts/822fa52c/>
 
@@ -36,12 +36,12 @@
 ## 工作方式
 
 ```
-schedule（每天 UTC 18:00 / 北京时间 02:00）
- 或 workflow_dispatch（可填 tag 构建历史版本、可勾选 force 强制重编）
+schedule（每 2 天 UTC 18:00 / 北京时间 02:00）
+ 或 workflow_dispatch（可勾选 force 强制重编）
         │
         ▼
-  check：git ls-remote 获取 openmv-ide master 最新 commit（或解析指定 tag）
-        │  已存在 tag=upstream-<sha7>（历史版本为 upstream-<tag>）的 Release？── 是 → 跳过
+  check：git ls-remote 获取 openmv-ide master 最新 commit
+        │  已存在 tag=upstream-<sha7> 的 Release？── 是 → 跳过
         ▼
   build（windows-2022）
         ├─ 递归检出官方源码（含 qt-creator 等子模块）
@@ -49,13 +49,10 @@ schedule（每天 UTC 18:00 / 北京时间 02:00）
         ├─ scripts/patch_update_url.py 打补丁：自动更新检查/下载改到本仓库
         ├─ scripts/resolve_qt_config.py 从上游 CI 读取 Qt 版本/模块/工具配置
         ├─ jurplel/install-qt-action 安装 Qt（win64_mingw）
-        └─ python make.py --no-sign-application --no-sign-installer [--build-zip]
-           （新版 make.py 才有 --build-zip，一次产出 exe + 免安装 zip；
-             老 tag 没有该参数，只产出安装包 exe）
+        └─ python make.py --no-sign-application --no-sign-installer --build-zip
+           （一次产出 exe 安装包 + 免安装 zip）
         ▼
-  release：创建 / 更新 Release
-           master 构建：非 pre-release，并更新仓库根目录 version.txt
-           历史 tag 构建：标记为 pre-release，不占用 releases/latest
+  release：创建 / 更新 Release，并更新仓库根目录 version.txt
 ```
 
 ## 补丁做了什么
@@ -81,11 +78,10 @@ QTimer::singleShot(0, this, [this, board, id, vendor] { registerOpenMVCam(board,
 | 版本检查 | `https://raw.githubusercontent.com/openmv/openmv-ide-version/main/openmv-ide-version.txt` | `https://raw.githubusercontent.com/daitcl/openmv-ide/main/version.txt` |
 | 下载按钮 | `https://openmv.io/pages/download` | `https://github.com/daitcl/openmv-ide/releases/latest` |
 
-- 仓库根目录的 `version.txt` 保存最近一次 **master 构建**（即最新 Release）的 IDE 版本号，由 release job 发布成功后自动提交更新；
-- 已安装的旧版本启动时读取该文件，若本仓库版本更新就提示升级，点 Download 跳到本仓库 `releases/latest`（最新 master 构建）；
-- 历史 tag 重建的 Release 标记为 **pre-release**，因此不会抢占 `releases/latest`。
+- 仓库根目录的 `version.txt` 保存最近一次构建的 IDE 版本号，由 release job 发布成功后自动提交更新；
+- 已安装的旧版本启动时读取该文件，若本仓库版本更新就提示升级，点 Download 跳到本仓库 `releases/latest`。
 
-两个脚本都是幂等的；若上游重构导致匹配不到，脚本会直接报错让 CI 失败（历史 tag 重建时更新地址补丁为宽松模式，匹配不到只警告不中断），不会悄悄产出未打补丁的安装包。
+两个脚本都是幂等的；若上游重构导致匹配不到，脚本会直接报错让 CI 失败，不会悄悄产出未打补丁的安装包。
 
 ## 下载与安装
 
@@ -94,7 +90,7 @@ QTimer::singleShot(0, this, [this, board, id, vendor] { registerOpenMVCam(board,
 | 文件 | 说明 |
 | --- | --- |
 | `openmv-ide-windows-<版本>.exe` | Windows 安装包（Qt Installer Framework，未签名） |
-| `openmv-ide-windows-<版本>.zip` | 免安装包（仅新版 make.py 构建会产出）：解压后以管理员身份运行 `setup.cmd` 安装驱动，再运行 `bin\openmvide.exe` |
+| `openmv-ide-windows-<版本>.zip` | 免安装压缩包：解压后以管理员身份运行 `setup.cmd` 安装驱动，再运行 `bin\openmvide.exe` |
 | `SHA256SUMS.txt` | SHA-256 校验值 |
 
 - 构建**未做代码签名**（签名需要 OpenMV 的证书），首次运行 SmartScreen 会提示“已保护你的电脑”，点“更多信息 → 仍要运行”即可。
@@ -107,26 +103,15 @@ QTimer::singleShot(0, this, [this, board, id, vendor] { registerOpenMVCam(board,
 
 | 输入 | 说明 |
 | --- | --- |
-| `force` | 不勾选：仅当目标版本没有对应 Release 时才编译；勾选：即使已发布过也重新编译，并覆盖同名 Release 的附件与说明 |
-| `tag` | 留空：构建 master 最新提交（tag=`upstream-<sha7>`）；填上游 tag（如 `v5.1.1`）：构建该历史版本（tag=`upstream-v5.1.1`，发布为 pre-release） |
+| `force` | 不勾选：仅当该版本尚未发布时才编译；勾选：即使已发布过也重新编译，并覆盖同名 Release 的附件与说明 |
 
-同一 `tag` 的重复触发会排队而不是覆盖其他 tag 的构建（concurrency 按 `tag` 分组）。
-
-## 历史版本回填
-
-已经发布的历史 tag 回填构建（每个约 40–60 分钟，可多个并行）：
-
-```bash
-gh workflow run build.yml --repo daitcl/openmv-ide --ref main -f tag=v5.1.1
-```
-
-本次批量回填的版本（20 个，已在 Actions 中触发构建）：v5.1.1、v5.1.0、v5.0.0、v4.8.11、v4.8.10、v4.8.9、v4.8.8、v4.8.7、v4.8.6、v4.8.4、v4.8.1、v4.7.0、v4.5.0、v4.4.9、v4.4.8、v4.4.7、v4.4.6、v4.4.5、v4.4.4、v4.4.2。老 tag 的 `make.py` 没有 `--build-zip`，所以只发布安装包 exe，没有免安装 zip。
+同一时间只运行一个构建，重复触发会排队。
 
 ## 仓库结构
 
 | 路径 | 作用 |
 | --- | --- |
-| `.github/workflows/build.yml` | 定时检测 / 手动按 tag 编译、发布，并同步 `version.txt` |
+| `.github/workflows/build.yml` | 每 2 天检测官方 master 新提交并编译发布，同步 `version.txt` |
 | `version.txt` | 供已安装 IDE 检查自动更新用的版本号（最近一次 master 构建，由 workflow 自动写入） |
 | `scripts/disable_key_prompt.py` | 去除自动弹出 Key 提示的补丁脚本（幂等、失败即报错） |
 | `scripts/patch_update_url.py` | 把自动更新检查 / 下载链接改到本仓库的补丁脚本（幂等） |

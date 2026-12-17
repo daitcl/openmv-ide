@@ -5,8 +5,7 @@
 
 用法：
     python make_release_notes.py --version 4.2.0 --sha <full-upstream-sha> \
-        --workflow-url <run-url> --sums dist/SHA256SUMS.txt --out release-notes.md \
-        [--upstream-tag v5.1.1]
+        --workflow-url <run-url> --sums dist/SHA256SUMS.txt --out release-notes.md
 """
 
 from __future__ import annotations
@@ -27,7 +26,7 @@ def ensure_utf8_stdio() -> None:
 
 TEMPLATE = """## OpenMV IDE {version}（免 Key 注册提示版）
 
-- 上游源码：openmv/openmv-ide@[`{sha}`](https://github.com/openmv/openmv-ide/commit/{sha}){tag_line}
+- 上游源码：openmv/openmv-ide@[`{sha}`](https://github.com/openmv/openmv-ide/commit/{sha})
 - 构建记录：{url}
 - 修改内容：
   1. 注释掉 `openmvpluginconnect.cpp` 中“设备未注册时自动弹出 Key 提示框”的 `QTimer::singleShot(... registerOpenMVCam ...)` 调用；
@@ -82,31 +81,18 @@ def main() -> int:
     parser.add_argument("--workflow-url", default="", help="URL of the GitHub Actions run")
     parser.add_argument("--sums", required=True, help="Path to SHA256SUMS.txt")
     parser.add_argument("--out", required=True, help="Output markdown path")
-    parser.add_argument("--upstream-tag", default="",
-                        help="上游 tag（重建历史版本时填写，例如 v5.1.1）")
     args = parser.parse_args()
 
     sums = Path(args.sums).read_text(encoding="utf-8").strip()
-    upstream_tag = args.upstream_tag.strip()
-    tag_line = ""
-    if upstream_tag:
-        tag_line = (
-            f"\n- 上游版本：tag [`{upstream_tag}`](https://github.com/openmv/openmv-ide/releases/tag/{upstream_tag})"
-            "（历史版本回填构建，Release 标记为 pre-release，不会占用 `releases/latest`）"
-        )
     notes = TEMPLATE.format(
         version=args.version,
         sha=args.sha,
-        tag_line=tag_line,
         url=args.workflow_url or "-",
         files_table=build_files_table(sums, args.version),
         sums=sums,
     )
     Path(args.out).write_text(notes, encoding="utf-8")
-    if upstream_tag:
-        print(f"OpenMV IDE {args.version} 免 Key 提示版 ({upstream_tag})")
-    else:
-        print(f"OpenMV IDE {args.version} 免 Key 提示版 ({args.sha[:7]})")
+    print(f"OpenMV IDE {args.version} 免 Key 提示版 ({args.sha[:7]})")
     return 0
 
 

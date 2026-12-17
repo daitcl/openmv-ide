@@ -20,12 +20,11 @@
 
 脚本可重复执行（幂等）：
 - 已是本仓库地址：跳过；
-- 找不到上游地址（上游重构了更新检查）：默认报错退出；加 `--optional` 时只警告不报错
-  （用于重建老 tag 时容错）。
+- 找不到上游地址（上游重构了更新检查）：报错退出，避免产出未打补丁的安装包。
 
 用法：
     python patch_update_url.py <openmv 插件源码目录> \
-        [--repo daitcl/openmv-ide] [--branch main] [--optional]
+        [--repo daitcl/openmv-ide] [--branch main]
 """
 
 from __future__ import annotations
@@ -54,8 +53,6 @@ def main() -> int:
                         help="openmv 插件源码目录（包含 openmvplugin.cpp）")
     parser.add_argument("--repo", default="daitcl/openmv-ide", help="本仓库 owner/name")
     parser.add_argument("--branch", default="main", help="存放 version.txt 的分支")
-    parser.add_argument("--optional", action="store_true",
-                        help="找不到上游地址时只警告、不视为失败（用于重建历史 tag）")
     args = parser.parse_args()
 
     plugin_file = Path(args.plugin_dir) / "openmvplugin.cpp"
@@ -85,29 +82,24 @@ def main() -> int:
             missing.append(label)
 
     if missing:
-        msg = (
+        print(
             f"[warn] {plugin_file.name} 中未找到上游{'/'.join(missing)}，"
-            "上游更新检查代码可能已改动。"
+            "上游更新检查代码可能已改动。请检查 scripts/patch_update_url.py 并更新匹配规则。",
+            file=sys.stderr,
         )
-        if not args.optional:
-            print(msg + "请检查 scripts/patch_update_url.py 并更新匹配规则。", file=sys.stderr)
-            return 1
-        print(msg + "（--optional，跳过该项继续构建）")
-        expected = [new for label, old, new in replacements if label not in missing]
-    else:
-        expected = [new for _, _, new in replacements]
+        return 1
 
     if text != original:
         plugin_file.write_text(text, encoding="utf-8", newline="")
 
-    # 校验：目标地址必须都在，成功替换的旧地址不应再残留
+    # 校验：目标地址必须都在，官方地址不应再残留
     patched = plugin_file.read_text(encoding="utf-8")
-    for new in expected:
+    for new in (new_check_url, new_download_url):
         if new not in patched:
             print(f"[error] {plugin_file.name}: 补丁后仍未包含新地址: {new}", file=sys.stderr)
             return 1
     for label, old, new in replacements:
-        if label not in missing and old in patched:
+        if old in patched:
             print(f"[error] {plugin_file.name}: 仍残留官方地址: {old}", file=sys.stderr)
             return 1
 
