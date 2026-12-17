@@ -8,7 +8,7 @@
   <rect width="760" height="300" rx="12" fill="#f6f8fa"/>
   <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" fill="#24292f">
     <text x="32" y="36" font-size="16" font-weight="600">累计下载量趋势</text>
-    <text x="724" y="36" text-anchor="end" font-size="13" fill="#57606a">总计 <tspan font-size="15" font-weight="700" fill="#0969da">22</tspan> 次</text>
+    <text x="724" y="36" text-anchor="end" font-size="13" fill="#57606a">总计 <tspan font-size="15" font-weight="700" fill="#0969da">25</tspan> 次</text>
     <text x="32" y="54" font-size="11" fill="#8c959f">daitcl/openmv-ide · 每日自动统计（GitHub Releases 全部附件）</text>
   </g>
   <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', 'Microsoft YaHei', sans-serif">
@@ -21,8 +21,8 @@
     <line x1="68" y1="68.0" x2="724" y2="68.0" stroke="#d0d7de" stroke-width="1" stroke-dasharray="4 4"/>
     <text x="58" y="72.0" text-anchor="end" font-size="11" fill="#57606a">30</text>
   </g>
-  <circle cx="396.0" cy="116.0" r="5" fill="#0969da" stroke="#f6f8fa" stroke-width="2"/>
-  <text x="396.0" y="102.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="11" fill="#57606a">已记录 2026-12-17 快照，后续每天更新</text>
+  <circle cx="396.0" cy="98.0" r="5" fill="#0969da" stroke="#f6f8fa" stroke-width="2"/>
+  <text x="396.0" y="84.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="11" fill="#57606a">已记录 2026-12-17 快照，后续每天更新</text>
   <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', 'Microsoft YaHei', sans-serif">
     <text x="396.0" y="268" text-anchor="middle" font-size="11" fill="#57606a">12-17</text>
   </g>
