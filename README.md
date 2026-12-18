@@ -172,30 +172,30 @@ python make.py --no-sign-application --no-sign-installer --build-zip
 - **个人主页**：[daitcc.top](https://www.daitcc.top) — 个人主页、技术文章和教程
 - **邮箱**：daitcctop@163.com — 欢迎交流、指正或闲聊
 - **微信公众号**：扫一扫下方二维码，关注公众号获取更新推送
+
+<p align="center">
   <img src="https://raw.gitcode.com/daitcl/picgo/raw/main/wechat_qrcode.jpg" alt="微信公众号二维码" width="150" />
+</p>
 
 ### ☕ 支持与鼓励
 
 > 如果这个项目对你有所帮助，或者单纯想请我喝杯咖啡，可以通过下方的 **爱发电** 或者 **支付宝 / 微信赞赏码** 来支持我持续创作。每一份鼓励都是我持续创作的动力。
 
 - **爱发电**：[赞助作者](https://ifdian.net/a/daitcc) — 点击链接即可支持
-  <img src="https://raw.gitcode.com/daitcl/picgo/raw/main/ifdian.png" alt="爱发电" width="150" />
-
 - **支付宝赞赏**：扫一扫下方二维码
-  <img src="https://raw.gitcode.com/daitcl/picgo/raw/main/alipay.png" alt="支付宝收款码" width="150" />
-
 - **微信赞赏**：扫一扫下方二维码
+
+<p align="center">
+  <img src="https://raw.gitcode.com/daitcl/picgo/raw/main/ifdian.png" alt="爱发电" width="150" />
+</p>
+
+<p align="center">
+  <img src="https://raw.gitcode.com/daitcl/picgo/raw/main/alipay.png" alt="支付宝收款码" width="150" />
+</p>
+
+<p align="center">
   <img src="https://raw.gitcode.com/daitcl/picgo/raw/main/wechatpay.png" alt="微信赞赏码" width="150" />
+</p>
 
 > “独行快，众行远。” 感谢你的每一次阅读、点赞和分享。
 > 期待在技术道路上，与你并肩前行。
-
-### 💖 赞助项目与赞助者
-
-#### 赞助者名单
-
-| 赞助者 | 赞助项目 | 档位 | 渠道 |
-| :---: | :---: | :---: | :---: |
-| E*n | ☕ 咖啡基金 | 赞助者 | 微信 |
-
-> “独行快，众行远。” 感谢以上朋友的每一次支持。
