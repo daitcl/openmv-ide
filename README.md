@@ -25,7 +25,12 @@
 
 > 📖 **手动下载源码、打补丁、编译与打包的完整教程**：<https://www.daitcc.top/posts/822fa52c/>
 
-> 非官方构建，与 OpenMV 团队无关。其余功能与官方一致；Key 用于支持 OpenMV 开源生态，如有能力请支持正版。
+> ⚠️ **这是非官方构建，与 OpenMV 团队无关。**
+>
+> - **原版仓库**：[openmv/openmv-ide](https://github.com/openmv/openmv-ide)
+> - **官方下载**：[openmv.io/pages/download](https://openmv.io/pages/download)
+>
+> 如果不需要免 Key 注册提示，建议直接使用官方原版；Key 用于支持 OpenMV 开源生态，如有能力请支持正版。其余功能与本仓库构建一致。
 
 ## 下载量趋势
 
@@ -84,6 +89,8 @@ QTimer::singleShot(0, this, [this, board, id, vendor] { registerOpenMVCam(board,
 两个脚本都是幂等的；若上游重构导致匹配不到，脚本会直接报错让 CI 失败，不会悄悄产出未打补丁的安装包。
 
 ## 下载与安装
+
+> 📌 **本仓库是非官方构建**：原版仓库为 [openmv/openmv-ide](https://github.com/openmv/openmv-ide)，官方下载地址为 [openmv.io/pages/download](https://openmv.io/pages/download)。
 
 打开本仓库 **Releases**，取最新一条（`upstream-<sha7>`）：
 
@@ -154,3 +161,41 @@ python make.py --no-sign-application --no-sign-installer --build-zip
 ## 许可证
 
 本项目基于 [openmv/openmv-ide](https://github.com/openmv/openmv-ide) 构建，补丁与构建脚本同样以 [GPL-3.0](LICENSE) 许可证发布。
+
+---
+
+### 🔗 来找我
+
+- **CSDN**：[daitcl的博客](https://blog.csdn.net/qq_39538318) — CSDN 技术文章和教程
+- **GitHub**：[@daitcl](https://github.com/daitcl) — 个人代码仓库（**Gitee / GitCode** 同名同步）
+- **爱发电**：[爱发电主页](https://ifdian.net/a/daitcc) — 欢迎支持、分享或合作
+- **个人主页**：[daitcc.top](https://www.daitcc.top) — 个人主页、技术文章和教程
+- **邮箱**：daitcctop@163.com — 欢迎交流、指正或闲聊
+- **微信公众号**：扫一扫下方二维码，关注公众号获取更新推送
+  <img src="https://raw.gitcode.com/daitcl/picgo/raw/main/wechat_qrcode.jpg" alt="微信公众号二维码" width="150" />
+
+### ☕ 支持与鼓励
+
+> 如果这个项目对你有所帮助，或者单纯想请我喝杯咖啡，可以通过下方的 **爱发电** 或者 **支付宝 / 微信赞赏码** 来支持我持续创作。每一份鼓励都是我持续创作的动力。
+
+- **爱发电**：[赞助作者](https://ifdian.net/a/daitcc) — 点击链接即可支持
+  <img src="https://raw.gitcode.com/daitcl/picgo/raw/main/ifdian.png" alt="爱发电" width="150" />
+
+- **支付宝赞赏**：扫一扫下方二维码
+  <img src="https://raw.gitcode.com/daitcl/picgo/raw/main/alipay.png" alt="支付宝收款码" width="150" />
+
+- **微信赞赏**：扫一扫下方二维码
+  <img src="https://raw.gitcode.com/daitcl/picgo/raw/main/wechatpay.png" alt="微信赞赏码" width="150" />
+
+> “独行快，众行远。” 感谢你的每一次阅读、点赞和分享。
+> 期待在技术道路上，与你并肩前行。
+
+### 💖 赞助项目与赞助者
+
+#### 赞助者名单
+
+| 赞助者 | 赞助项目 | 档位 | 渠道 |
+| :---: | :---: | :---: | :---: |
+| E*n | ☕ 咖啡基金 | 赞助者 | 微信 |
+
+> “独行快，众行远。” 感谢以上朋友的每一次支持。
