@@ -123,7 +123,8 @@ QTimer::singleShot(0, this, [this, board, id, vendor] { registerOpenMVCam(board,
 | `scripts/disable_key_prompt.py` | 去除自动弹出 Key 提示的补丁脚本（幂等、失败即报错） |
 | `scripts/patch_update_url.py` | 把自动更新检查 / 下载链接改到本仓库的补丁脚本（幂等） |
 | `scripts/resolve_qt_config.py` | 从上游 `.github/workflows/main.yml` 读取 Windows Qt 配置，读不到时回退内置默认值 |
-| `scripts/make_release_notes.py` | 生成 Release 说明与标题 |
+| `scripts/make_release_notes.py` | 生成中英双语 Release 说明（含官方更新说明）与标题 |
+| `scripts/official_notes_zh.json` | 官方更新说明的中文翻译（按英文原文 SHA-256 匹配） |
 | `scripts/track_downloads.py` | 抓取 Release 累计下载量并重绘趋势曲线 |
 | `stats/downloads.json` | 每日累计下载量快照数据 |
 | `stats/downloads.svg` | README 中展示的下载量趋势曲线 |

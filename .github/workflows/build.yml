@@ -221,16 +221,26 @@ jobs:
       - name: Generate release notes
         id: notes
         env:
+          GH_TOKEN: ${{ github.token }}
           IDE_VERSION: ${{ needs.build.outputs.ide_version }}
           UPSTREAM_SHA: ${{ needs.check.outputs.upstream_sha }}
           WORKFLOW_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
+          OFFICIAL_NOTES="$RUNNER_TEMP/upstream-release-notes.md"
+          # 官方 master 对应 upstream 的 development Release
+          if gh api "repos/${UPSTREAM_REPO}/releases/tags/development" --jq '.body // ""' > "$OFFICIAL_NOTES"; then
+            echo "已获取官方 development Release 说明"
+          else
+            echo "::warning::获取官方 development Release 说明失败，将在 Release 说明中省略官方更新说明"
+            : > "$OFFICIAL_NOTES"
+          fi
           TITLE="$(python3 scripts/make_release_notes.py \
             --version "$IDE_VERSION" \
             --sha "$UPSTREAM_SHA" \
             --workflow-url "$WORKFLOW_URL" \
             --sums dist/SHA256SUMS.txt \
+            --official-notes-file "$OFFICIAL_NOTES" \
             --out release-notes.md)"
           echo "title=$TITLE" >> "$GITHUB_OUTPUT"
           echo "Release title: $TITLE"
